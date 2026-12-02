@@ -13,7 +13,9 @@
                    costo_visita/2, traslado/3, duracion_tarea/2, lugar_tarea/2,
                    tiempo_ruta/3, inicio_cuadrilla/2, capacidad/2,
                    obligatoria/1, requiere_tablero/2, depende/2, tareas_del_dia/1,
-                   plan_valido/1, planes/1, plan_para/3, resultado_dia/1]).
+                   plan_valido/1, planes/1, plan_para/3, resultado_dia/1,
+                   estado_luminaria/2, sitios_luminaria/2, referencias_luminaria/2,
+                   calle_ordenada/3, mapa/1, ahora_actual/1]).
 
 :- use_module(library(apply)).
 :- use_module(library(lists)).
@@ -991,3 +993,137 @@ resultado_dia(Resultado) :-
         Resultado = sin_plan(Plan, NoCaben, Falta)
     ;   Resultado = plan(Planes)
     ).
+
+% ahora_actual(-N)
+% Valor del hecho ahora/1 de la zona cargada. Si no existiera, devuelve none.
+ahora_actual(N) :-
+    (   ahora(Actual)
+    ->  N = Actual
+    ;   N = none
+    ).
+
+% estado_luminaria(+Luminaria, -Estado)
+% Estado para el mapa, derivado de las reglas existentes. No añade lógica nueva
+% sobre apagada/2 ni sobre la telemetría.
+estado_luminaria(Luminaria, Estado) :-
+    (   apagada(Luminaria, certeza(_))
+    ->  Estado = apagada_certeza
+    ;   apagada(Luminaria, probable(_))
+    ->  Estado = apagada_probable
+    ;   estado_telemetria(Luminaria, con_corriente)
+    ->  Estado = encendida
+    ;   Estado = se_desconoce
+    ).
+
+% sitios_luminaria(+Luminaria, -Sitios)
+% Tipos de sitio sensible declarados junto a la luminaria. Lista vacía si la zona
+% no tiene el predicado sitio/2.
+sitios_luminaria(Luminaria, Sitios) :-
+    (   current_predicate(sitio/2)
+    ->  findall(Sitio, sitio(Luminaria, Sitio), SinOrden),
+        sort(SinOrden, Sitios)
+    ;   Sitios = []
+    ).
+
+% referencias_luminaria(+Luminaria, -Referencias)
+% Palabras de referencia declaradas junto a la luminaria. Lista vacía si la zona
+% no tiene el predicado referencia/2.
+referencias_luminaria(Luminaria, Referencias) :-
+    (   current_predicate(referencia/2)
+    ->  findall(Referencia, referencia(Luminaria, Referencia), SinOrden),
+        sort(SinOrden, Referencias)
+    ;   Referencias = []
+    ).
+
+% calle_ordenada(+Calle, -Luminarias, -TipoOrden)
+% Luminarias de la calle en orden de contigüidad si hay tramo/2; si no, en el
+% orden en que aparecen en luminaria/3.
+calle_ordenada(Calle, Luminarias, TipoOrden) :-
+    findall(Luminaria, luminaria(Luminaria, Calle, _Circuito), Declaradas),
+    (   current_predicate(tramo/2),
+        tiene_tramo_en_calle(Declaradas)
+    ->  TipoOrden = contiguidad,
+        encadenar_tramos(Declaradas, Luminarias)
+    ;   TipoOrden = declaracion,
+        Luminarias = Declaradas
+    ).
+
+tiene_tramo_en_calle(Declaradas) :-
+    (   member(A, Declaradas),
+        (   tramo(A, B)
+        ;   tramo(B, A)
+        ),
+        member(B, Declaradas)
+    ->  true
+    ;   fail
+    ).
+
+% encadenar_tramos(+Declaradas, -Ordenadas)
+% Recorre cada componente empezando por una luminaria sin predecesor. Si no hay
+% predecesor posible (ciclo), empieza por la primera declarada. Las luminarias de
+% componentes desconectadas se añaden al final, también en orden de declaración.
+encadenar_tramos(Declaradas, Ordenadas) :-
+    empezar_cadena(Declaradas, Inicio, Resto),
+    recorrer_cadena(Inicio, Resto, Ordenadas).
+
+empezar_cadena(Declaradas, Inicio, Resto) :-
+    (   (   member(Candidata, Declaradas),
+            \+ tiene_predecesor(Candidata, Declaradas)
+        )
+    ->  Inicio = Candidata
+    ;   Declaradas = [Inicio|_]
+    ),
+    select(Inicio, Declaradas, Resto).
+
+tiene_predecesor(Luminaria, Declaradas) :-
+    member(Anterior, Declaradas),
+    tramo(Anterior, Luminaria).
+
+recorrer_cadena(Luminaria, Resto, [Luminaria|Ordenadas]) :-
+    (   siguiente_tramo(Luminaria, Resto, Siguiente)
+    ->  select(Siguiente, Resto, Resto2),
+        recorrer_cadena(Siguiente, Resto2, Ordenadas)
+    ;   Resto == []
+    ->  Ordenadas = []
+    ;   empezar_cadena(Resto, Siguiente, Resto2),
+        recorrer_cadena(Siguiente, Resto2, Ordenadas)
+    ).
+
+siguiente_tramo(Luminaria, Resto, Siguiente) :-
+    tramo(Luminaria, Siguiente),
+    member(Siguiente, Resto).
+
+% mapa(-Calles)
+% Calles en orden de aparición. Cada calle lleva su tipo de orden y sus
+% luminarias con los datos que el servidor serializará.
+mapa(Calles) :-
+    findall(Calle, luminaria(_Luminaria, Calle, _Circuito), Repetidas),
+    unicos_en_orden(Repetidas, Nombres),
+    maplist(calle_del_mapa, Nombres, Calles).
+
+calle_del_mapa(Calle, calle(Calle, TipoOrden, Luminarias)) :-
+    calle_ordenada(Calle, Ordenadas, TipoOrden),
+    maplist(luminaria_del_mapa(Calle), Ordenadas, Luminarias).
+
+luminaria_del_mapa(Calle, Luminaria,
+                   mapa_luminaria(Luminaria, Calle, Circuito, Tablero,
+                                  Altura, Sitios, Referencias, Estado)) :-
+    luminaria(Luminaria, Calle, Circuito),
+    (   current_predicate(circuito/2),
+        circuito(Circuito, Tablero0)
+    ->  Tablero = Tablero0
+    ;   Tablero = desconocido
+    ),
+    (   current_predicate(altura/2),
+        altura(Luminaria, Altura0)
+    ->  Altura = Altura0
+    ;   Altura = none
+    ),
+    sitios_luminaria(Luminaria, Sitios),
+    referencias_luminaria(Luminaria, Referencias),
+    estado_luminaria(Luminaria, Estado).
+
+unicos_en_orden([], []).
+unicos_en_orden([X|Xs], [X|Ys]) :-
+    exclude(==(X), Xs, Resto),
+    unicos_en_orden(Resto, Ys).
