@@ -9,7 +9,11 @@
                    apagada_desde/2, grupo_apagado/1, tramo_oscuro/1,
                    peso_grupo/2, antiguedad_grupo/2, margen_meta/2, vencida/1,
                    orden_atencion/1, desempate/4, decision/2,
-                   si_espera/2, que_cambiaria/3, pospuesto/3]).
+                   si_espera/2, que_cambiaria/3, pospuesto/3,
+                   costo_visita/2, traslado/3, duracion_tarea/2, lugar_tarea/2,
+                   tiempo_ruta/3, inicio_cuadrilla/2, capacidad/2,
+                   obligatoria/1, requiere_tablero/2, depende/2, tareas_del_dia/1,
+                   plan_valido/1, planes/1, plan_para/3, resultado_dia/1]).
 
 :- use_module(library(apply)).
 :- use_module(library(lists)).
@@ -22,7 +26,11 @@
                  apagada_desde/2, grupo_apagado/1, tramo_oscuro/1,
                  peso_grupo/2, antiguedad_grupo/2, margen_meta/2, vencida/1,
                  orden_atencion/1, desempate/4, decision/2,
-                 si_espera/2, que_cambiaria/3, pospuesto/3.
+                 si_espera/2, que_cambiaria/3, pospuesto/3,
+                 costo_visita/2, traslado/3, duracion_tarea/2, lugar_tarea/2,
+                 tiempo_ruta/3, inicio_cuadrilla/2, capacidad/2,
+                 obligatoria/1, requiere_tablero/2, depende/2, tareas_del_dia/1,
+                 plan_valido/1, planes/1, plan_para/3, resultado_dia/1.
 
 % veredicto(+Reporte, -V)   V = asignado(L) | ambiguo([L,...]) | no_corroborado([L,...]) | sin_candidata
 % misma_falla(+R1, +R2)     verdadero si apuntan a la misma luminaria y no hubo reparación entre los dos
@@ -624,3 +632,362 @@ pospuesto(Grupo, SiEspera, Cambios) :-
     Grupo \== Atendido,
     si_espera(Grupo, SiEspera),
     que_cambiaria(Atendido, Grupo, Cambios).
+
+% Situación 5, paso A: costo de una visita, traslados, tareas, rutas y capacidad.
+
+% tipo_reparacion(+Luminaria, -Tipo)
+% Alta si su altura supera el límite (necesita canastilla); baja en cualquier otro caso.
+tipo_reparacion(Luminaria, Tipo) :-
+    altura_limite(Limite),
+    (   altura(Luminaria, Altura),
+        Altura > Limite
+    ->  Tipo = alta
+    ;   Tipo = baja
+    ).
+
+% costo_visita(+Grupo, -Minutos)
+% Suma los minutos de reparación de cada luminaria del grupo según su tipo.
+costo_visita(Grupo, Minutos) :-
+    findall(Min,
+            ( member(Luminaria, Grupo),
+              tipo_reparacion(Luminaria, Tipo),
+              minutos_reparacion(Tipo, Min)
+            ),
+            MinutosPorLuminaria),
+    sum_list(MinutosPorLuminaria, Minutos).
+
+% traslado(+A, +B, -Minutos)
+% Minutos de viaje entre dos lugares, en cualquier sentido, redondeando hacia arriba.
+traslado(A, B, Minutos) :-
+    (   A == B
+    ->  Minutos = 0
+    ;   metros_por_minuto(PorMinuto),
+        once(( distancia(A, B, Metros) ; distancia(B, A, Metros) )),
+        Minutos is (Metros + PorMinuto - 1) // PorMinuto
+    ).
+
+% duracion_tarea(+Tarea, -Minutos)
+% Una visita cuesta lo que sus luminarias; un tablero, lo que tarda restablecerse.
+duracion_tarea(visita(Grupo), Minutos) :-
+    costo_visita(Grupo, Minutos).
+duracion_tarea(tablero(_), Minutos) :-
+    minutos_tablero(Minutos).
+
+% lugar_tarea(+Tarea, -Lugar)
+% La visita ocurre en su primera luminaria (el grupo viene ordenado); el tablero, donde está.
+lugar_tarea(visita([Luminaria|_]), Luminaria).
+lugar_tarea(tablero(Tablero), Lugar) :-
+    ubicacion_tablero(Tablero, Lugar).
+
+% tiempo_ruta(+Desde, +Tareas, -Minutos)
+% Recorre las tareas en orden sumando traslado desde el lugar anterior y trabajo.
+tiempo_ruta(Desde, Tareas, Minutos) :-
+    tiempo_ruta(Desde, Tareas, 0, Minutos).
+
+tiempo_ruta(_, [], Acumulado, Acumulado).
+tiempo_ruta(Anterior, [Tarea|Resto], Acumulado, Minutos) :-
+    lugar_tarea(Tarea, Lugar),
+    traslado(Anterior, Lugar, Traslado),
+    duracion_tarea(Tarea, Duracion),
+    Acumulado2 is Acumulado + Traslado + Duracion,
+    tiempo_ruta(Lugar, Resto, Acumulado2, Minutos).
+
+% inicio_cuadrilla(+Cuadrilla, -Lugar)
+% El lugar donde quedó la cuadrilla; si no consta, el depósito.
+inicio_cuadrilla(Cuadrilla, Lugar) :-
+    (   once(ubicacion_cuadrilla(Cuadrilla, Donde))
+    ->  Lugar = Donde
+    ;   Lugar = deposito
+    ).
+
+% capacidad(+Cuadrilla, -Minutos)
+% Lo que le queda de jornada; sin camión no puede trabajar.
+capacidad(Cuadrilla, Minutos) :-
+    once(cuadrilla(Cuadrilla, Estado)),
+    (   Estado = disponible
+    ->  jornada(Jornada),
+        inicio_jornada(Inicio),
+        ahora(Ahora),
+        Restante is Jornada - (Ahora - Inicio) * 60,
+        (   Restante < 0
+        ->  Minutos = 0
+        ;   Minutos = Restante
+        )
+    ;   Estado = sin_camion
+    ->  Minutos = 0
+    ).
+
+% Situación 5, paso B: tareas obligatorias, dependencias y agenda del día.
+
+% obligatoria(?Grupo)
+% Grupo apagado que, si espera un día, incumple su meta de atención.
+obligatoria(Grupo) :-
+    (   nonvar(Grupo)
+    ->  once(( grupo_apagado(Grupo),
+               si_espera(Grupo, incumple_meta(_)) ))
+    ;   grupo_apagado(Grupo),
+        si_espera(Grupo, incumple_meta(_))
+    ).
+
+% requiere_tablero(+Grupo, -Tablero)
+% Tablero sin energía del que depende alguna luminaria del grupo y que aún no se restableció.
+requiere_tablero(Grupo, Tablero) :-
+    (   var(Grupo)
+    ->  grupo_apagado(Grupo),
+        requiere_tablero(Grupo, Tablero)
+    ;   setof(T,
+              L^Circuito^Hora^(
+                  member(L, Grupo),
+                  luminaria(L, _, Circuito),
+                  circuito(Circuito, T),
+                  tablero_sin_energia(T),
+                  \+ tablero_restablecido(T, Hora)
+              ),
+              Tableros),
+        member(Tablero, Tableros)
+    ).
+
+% depende(+Tarea1, -Tarea2)
+% Una visita depende del tablero que hay que restablecer antes de atender su circuito.
+depende(visita(Grupo), tablero(Tablero)) :-
+    requiere_tablero(Grupo, Tablero).
+
+% tarea_del_dia(-Tarea)
+% Las visitas obligatorias y los tableros que alguna de ellas necesita.
+tarea_del_dia(visita(Grupo)) :-
+    obligatoria(Grupo).
+tarea_del_dia(tablero(Tablero)) :-
+    obligatoria(Grupo),
+    requiere_tablero(Grupo, Tablero).
+
+% tareas_del_dia(-Tareas)
+% Lista ordenada y sin repetidos de las tareas del día.
+tareas_del_dia(Tareas) :-
+    findall(Tarea, tarea_del_dia(Tarea), SinOrden),
+    sort(SinOrden, Tareas).
+
+% Situación 5, paso C: planes válidos del día.
+
+% reparto_tamanos(+Total, +Cuadrillas, -Tamanos)
+% Composiciones no negativas de Total en Cuadrillas partes.
+reparto_tamanos(0, 0, []).
+reparto_tamanos(Total, Cuadrillas, [Tamano|Resto]) :-
+    Cuadrillas > 0,
+    Cuadrillas2 is Cuadrillas - 1,
+    between(0, Total, Tamano),
+    Total2 is Total - Tamano,
+    reparto_tamanos(Total2, Cuadrillas2, Resto).
+
+% partir_en_rutas(+Tamanos, +Tareas, -Rutas)
+% Parte una permutación de tareas en rutas consecutivas del tamaño indicado.
+partir_en_rutas([], [], []).
+partir_en_rutas([Tamano|Tamanos], Tareas, [Ruta|Rutas]) :-
+    length(Ruta, Tamano),
+    append(Ruta, Resto, Tareas),
+    partir_en_rutas(Tamanos, Resto, Rutas).
+
+% unir_rutas(+Cuadrillas, +Rutas, -Plan)
+% Asigna cada ruta a su cuadrilla y descarta las que no caben en su capacidad.
+unir_rutas([], [], []).
+unir_rutas([Cuadrilla-Capacidad-Inicio|Cuadrillas], [Ruta|Rutas],
+           [ruta(Cuadrilla, Ruta)|Plan]) :-
+    tiempo_ruta(Inicio, Ruta, Minutos),
+    Minutos =< Capacidad,
+    unir_rutas(Cuadrillas, Rutas, Plan).
+
+% tarea_en_plan(+Tarea, +Plan)
+tarea_en_plan(Tarea, Plan) :-
+    member(ruta(_, Tareas), Plan),
+    memberchk(Tarea, Tareas).
+
+% ruta_de_tarea(+Tarea, +Plan, -Ruta)
+ruta_de_tarea(Tarea, Plan, Ruta) :-
+    member(ruta(_, Tareas), Plan),
+    memberchk(Tarea, Tareas),
+    Ruta = Tareas.
+
+% antes_en_ruta(+Antes, +Despues, +Ruta)
+antes_en_ruta(Antes, Despues, Ruta) :-
+    nth0(I, Ruta, Antes),
+    nth0(J, Ruta, Despues),
+    I < J.
+
+% dependencias_cumplidas(+Plan)
+% Cada dependencia presente en el plan comparte ruta y el tablero va primero.
+dependencias_cumplidas(Plan) :-
+    forall(
+        (   depende(visita(Grupo), tablero(Tablero)),
+            tarea_en_plan(visita(Grupo), Plan),
+            tarea_en_plan(tablero(Tablero), Plan)
+        ),
+        (   ruta_de_tarea(visita(Grupo), Plan, RutaVisita),
+            ruta_de_tarea(tablero(Tablero), Plan, RutaTablero),
+            RutaVisita == RutaTablero,
+            antes_en_ruta(tablero(Tablero), visita(Grupo), RutaVisita)
+        )
+    ).
+
+% plan_para(+Tareas, +Cuadrillas, -Plan)
+% Genera por backtracking los planes que cubren las tareas, caben y respetan dependencias.
+plan_para(Tareas, Cuadrillas, Plan) :-
+    length(Tareas, NumTareas),
+    length(Cuadrillas, NumCuadrillas),
+    reparto_tamanos(NumTareas, NumCuadrillas, Tamanos),
+    permutation(Tareas, Permutacion),
+    partir_en_rutas(Tamanos, Permutacion, Rutas),
+    unir_rutas(Cuadrillas, Rutas, Plan),
+    dependencias_cumplidas(Plan).
+
+% cuadrillas_disponibles(-Cuadrillas)
+% Cuadrillas con camión, como C-Capacidad-Inicio, en el orden de los hechos.
+cuadrillas_disponibles(Cuadrillas) :-
+    findall(C-Capacidad-Inicio,
+            ( cuadrilla(C, disponible),
+              capacidad(C, Capacidad),
+              inicio_cuadrilla(C, Inicio)
+            ),
+            Cuadrillas).
+
+% plan_valido(-Plan)
+% Un plan para las tareas del día y las cuadrillas disponibles, en orden de hechos.
+plan_valido(Plan) :-
+    tareas_del_dia(Tareas),
+    cuadrillas_disponibles(Cuadrillas),
+    plan_para(Tareas, Cuadrillas, Plan).
+
+% planes(-Planes)
+% Todos los planes válidos del día.
+planes(Planes) :-
+    findall(Plan, plan_valido(Plan), Planes).
+
+% Situación 5, paso D: resultado del día, con plan o con atención parcial.
+
+% visitas_obligatorias_ordenadas(-Visitas)
+% Visitas de los grupos obligatorios, en el orden de atención de la situación 4.
+visitas_obligatorias_ordenadas(Visitas) :-
+    orden_atencion(Orden),
+    include(obligatoria, Orden, Obligatorios),
+    findall(visita(Grupo), member(Grupo, Obligatorios), Visitas).
+
+% tareas_de_visitas(+Visitas, -Tareas)
+% Visitas más los tableros que necesitan, ordenadas y sin repetidos.
+tareas_de_visitas(Visitas, Tareas) :-
+    findall(Tarea,
+            ( member(visita(Grupo), Visitas),
+              (   Tarea = visita(Grupo)
+              ;   requiere_tablero(Grupo, Tablero),
+                  Tarea = tablero(Tablero)
+              )
+            ),
+            SinOrden),
+    sort(SinOrden, Tareas).
+
+% prefijo_mas_largo(+Visitas, -Prefijo, -Plan)
+% Prefijo más largo que admite un plan con las cuadrillas reales y su primer plan.
+prefijo_mas_largo(Visitas, Prefijo, Plan) :-
+    length(Visitas, LargoMaximo),
+    prefijo_largo_elegido(LargoMaximo, Visitas, Largo),
+    length(Prefijo, Largo),
+    append(Prefijo, _, Visitas),
+    tareas_de_visitas(Prefijo, Tareas),
+    cuadrillas_disponibles(Cuadrillas),
+    once(plan_para(Tareas, Cuadrillas, Plan)).
+
+prefijo_largo_elegido(Largo, Visitas, Elegido) :-
+    (   prefijo_admite_plan(Largo, Visitas)
+    ->  Elegido = Largo
+    ;   Largo > 0,
+        Largo2 is Largo - 1,
+        prefijo_largo_elegido(Largo2, Visitas, Elegido)
+    ).
+
+prefijo_admite_plan(Largo, Visitas) :-
+    length(Prefijo, Largo),
+    append(Prefijo, _, Visitas),
+    tareas_de_visitas(Prefijo, Tareas),
+    cuadrillas_disponibles(Cuadrillas),
+    once(plan_para(Tareas, Cuadrillas, _Plan)).
+
+% capacidad_si_disponible(-Minutos)
+% La capacidad que tendría una cuadrilla si tuviera camión, con la fórmula de disponible.
+capacidad_si_disponible(Minutos) :-
+    jornada(Jornada),
+    inicio_jornada(Inicio),
+    ahora(Ahora),
+    Restante is Jornada - (Ahora - Inicio) * 60,
+    (   Restante < 0
+    ->  Minutos = 0
+    ;   Minutos = Restante
+    ).
+
+% asignar_rutas(+Cuadrillas, +Rutas, -Plan)
+% Asigna cada ruta a su cuadrilla sin exigir que quepa en su capacidad.
+asignar_rutas([], [], []).
+asignar_rutas([Cuadrilla-_Capacidad-_Inicio|Cuadrillas], [Ruta|Rutas],
+              [ruta(Cuadrilla, Ruta)|Plan]) :-
+    asignar_rutas(Cuadrillas, Rutas, Plan).
+
+% excesos_rutas(+Cuadrillas, +Rutas, -Excesos)
+% Exceso de tiempo de cada ruta sobre la capacidad de su cuadrilla.
+excesos_rutas([], [], []).
+excesos_rutas([_Cuadrilla-Capacidad-Inicio|Cuadrillas], [Ruta|Rutas],
+              [Exceso|Excesos]) :-
+    tiempo_ruta(Inicio, Ruta, Minutos),
+    Exceso is Minutos - Capacidad,
+    excesos_rutas(Cuadrillas, Rutas, Excesos).
+
+% plan_exceso(+Tareas, +Cuadrillas, -Exceso)
+% Un reparto y orden posible (con dependencias cumplidas) y su máximo exceso de tiempo.
+plan_exceso(Tareas, Cuadrillas, Exceso) :-
+    length(Tareas, NumTareas),
+    length(Cuadrillas, NumCuadrillas),
+    reparto_tamanos(NumTareas, NumCuadrillas, Tamanos),
+    permutation(Tareas, Permutacion),
+    partir_en_rutas(Tamanos, Permutacion, Rutas),
+    asignar_rutas(Cuadrillas, Rutas, Plan),
+    dependencias_cumplidas(Plan),
+    excesos_rutas(Cuadrillas, Rutas, Excesos),
+    max_list(Excesos, Exceso).
+
+% minutos_extra(+Tareas, +Cuadrillas, -N)
+% Mínimo, sobre todos los repartos y órdenes, del máximo exceso entre las cuadrillas.
+minutos_extra(Tareas, Cuadrillas, N) :-
+    findall(Exceso, plan_exceso(Tareas, Cuadrillas, Exceso), Excesos),
+    Excesos \== [],
+    min_list(Excesos, N).
+
+% resuelve_con_camion(+Tareas, +Cuadrillas, +Cuadrilla)
+% Supone disponible a Cuadrilla y comprueba si ya hay plan para todas las tareas.
+resuelve_con_camion(Tareas, Cuadrillas, Cuadrilla) :-
+    capacidad_si_disponible(Capacidad),
+    inicio_cuadrilla(Cuadrilla, Inicio),
+    append(Cuadrillas, [Cuadrilla-Capacidad-Inicio], Aumentadas),
+    once(plan_para(Tareas, Aumentadas, _Plan)).
+
+% falta(+Tareas, +Cuadrillas, -Falta)
+% Alternativas que bastarían para que hubiera plan con todas las tareas del día.
+falta(Tareas, Cuadrillas, Falta) :-
+    findall(minutos(N),
+            ( minutos_extra(Tareas, Cuadrillas, N), N > 0 ),
+            Minutos),
+    findall(camion(Cuadrilla),
+            ( cuadrilla(Cuadrilla, sin_camion),
+              resuelve_con_camion(Tareas, Cuadrillas, Cuadrilla)
+            ),
+            Camiones),
+    append(Minutos, Camiones, Falta).
+
+% resultado_dia(-Resultado)
+% Plan completo si existe; si no, el mayor avance posible, las visitas que no caben y lo que falta.
+resultado_dia(Resultado) :-
+    planes(Planes),
+    (   Planes == []
+    ->  visitas_obligatorias_ordenadas(Visitas),
+        once(prefijo_mas_largo(Visitas, Prefijo, Plan)),
+        append(Prefijo, NoCaben, Visitas),
+        tareas_del_dia(Tareas),
+        cuadrillas_disponibles(Cuadrillas),
+        falta(Tareas, Cuadrillas, Falta),
+        Resultado = sin_plan(Plan, NoCaben, Falta)
+    ;   Resultado = plan(Planes)
+    ).
