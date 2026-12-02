@@ -1,12 +1,14 @@
 % Reglas del gemelo, situación 1.
 % Las escribimos juntas, una por una: primero en español, luego la prueba, luego la regla.
 
-:- module(reglas, [veredicto/2, misma_falla/2, explicacion/2]).
+:- module(reglas, [veredicto/2, misma_falla/2, explicacion/2,
+                   estado_circuito/2, tablero_sin_energia/1, apagada/2]).
 
 :- use_module(library(apply)).
 :- use_module(library(lists)).
 
-:- discontiguous veredicto/2, misma_falla/2, explicacion/2.
+:- discontiguous veredicto/2, misma_falla/2, explicacion/2,
+                 estado_circuito/2, tablero_sin_energia/1, apagada/2.
 
 % veredicto(+Reporte, -V)   V = asignado(L) | ambiguo([L,...]) | no_corroborado([L,...]) | sin_candidata
 % misma_falla(+R1, +R2)     verdadero si apuntan a la misma luminaria y no hubo reparación entre los dos
@@ -156,3 +158,62 @@ explicacion(Reporte, Indicios) :-
     append([calle(Calle)], IndiciosLugares, Parte1),
     append(Parte1, [candidatas(Candidatas)], Parte2),
     append(Parte2, IndiciosCandidatas, Indicios).
+
+% Situación 2: circuitos caídos o fallas sueltas.
+
+% conteo_circuito(+Circuito, -Cero, -Con)
+% Cuenta las luminarias del circuito con sensor sin_corriente (Cero) y con_corriente
+% (Con). Las sin_sensor no cuentan.
+conteo_circuito(Circuito, Cero, Con) :-
+    findall(Estado,
+            ( luminaria(Luminaria, _, Circuito),
+              estado_telemetria(Luminaria, Estado)
+            ),
+            Estados),
+    include(==(sin_corriente), Estados, Ceros),
+    include(==(con_corriente), Estados, Cons),
+    length(Ceros, Cero),
+    length(Cons, Con).
+
+% estado_circuito(+Circuito, -Estado)
+% La tabla de cinco casos, en orden y sin solaparse. Determinista: enumera el
+% circuito y decide con una cadena if-then-else.
+estado_circuito(Circuito, Estado) :-
+    circuito(Circuito, _),
+    conteo_circuito(Circuito, Cero, Con),
+    (   Con >= 2
+    ->  Estado = con_energia
+    ;   Con =:= 1, Cero >= 1
+    ->  Estado = sospechoso(contradiccion)
+    ;   Con =:= 0, Cero >= 2
+    ->  Estado = caido
+    ;   Con =:= 0, Cero =:= 1
+    ->  Estado = sospechoso(un_solo_sensor)
+    ;   Cero =:= 0, Con =< 1
+    ->  Estado = sin_evidencia
+    ).
+
+% tablero_sin_energia(+Tablero)
+% Verdadero si el tablero alimenta a un circuito caído.
+tablero_sin_energia(Tablero) :-
+    circuito(Circuito, Tablero),
+    estado_circuito(Circuito, caido).
+
+% apagada(+Luminaria, -Nivel)
+% Sin corriente medida -> certeza(sensor). Sin sensor en circuito caído ->
+% certeza(circuito(C)). Sin sensor en circuito sospechoso -> probable(circuito(C)).
+% En cualquier otro caso falla (no se sabe). Enumera primero la luminaria, así
+% también funciona con la luminaria sin ligar. Determinista, sin cortes.
+apagada(Luminaria, Nivel) :-
+    luminaria(Luminaria, _, Circuito),
+    once(estado_telemetria(Luminaria, Estado)),
+    (   Estado = sin_corriente
+    ->  Nivel = certeza(sensor)
+    ;   Estado = sin_sensor,
+        estado_circuito(Circuito, EstadoCircuito),
+        (   EstadoCircuito = caido
+        ->  Nivel = certeza(circuito(Circuito))
+        ;   EstadoCircuito = sospechoso(_)
+        ->  Nivel = probable(circuito(Circuito))
+        )
+    ).
