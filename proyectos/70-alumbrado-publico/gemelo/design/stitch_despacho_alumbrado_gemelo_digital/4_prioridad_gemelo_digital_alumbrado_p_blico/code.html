@@ -1,0 +1,712 @@
+<!DOCTYPE html><html lang="es" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>4 Prioridad — Gemelo digital · Alumbrado público</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'status-off': '#EF4444',
+        'on-status-off': '#1C1C1C',
+        'status-on': '#22C55E',
+        'on-status-on': '#052E16',
+        'status-warning': '#F59E0B',
+        'on-status-warning': '#1E1B18',
+        'status-unknown': '#94A3B8',
+        'on-status-unknown': '#0F172A',
+        'status-focus': '#38BDF8',
+        'on-status-focus': '#082F49',
+        'light-primary': '#0058BE',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#2170E4',
+        'light-on-primary-container': '#FEFCFF',
+        'light-secondary': '#495E8A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#B6CCFF',
+        'light-on-secondary-container': '#405682',
+        'light-tertiary': '#924700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#B75B00',
+        'light-on-tertiary-container': '#FFFBFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F9F9FF',
+        'light-on-background': '#111C2D',
+        'light-surface': '#F9F9FF',
+        'light-surface-dim': '#CFDAF2',
+        'light-surface-bright': '#F9F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F0F3FF',
+        'light-surface-container': '#E7EEFF',
+        'light-surface-container-high': '#DEE8FF',
+        'light-surface-container-highest': '#D8E3FB',
+        'light-on-surface': '#111C2D',
+        'light-surface-variant': '#DEE2F2',
+        'light-on-surface-variant': '#424754',
+        'light-outline': '#727785',
+        'light-outline-variant': '#C2C6D6',
+        'light-inverse-surface': '#263143',
+        'light-inverse-on-surface': '#ECF1FF',
+        'light-inverse-primary': '#ADC6FF',
+        'dark-primary': '#ADC6FF',
+        'dark-on-primary': '#002E6A',
+        'dark-primary-container': '#4D8EFF',
+        'dark-on-primary-container': '#001C46',
+        'dark-secondary': '#B1C6F9',
+        'dark-on-secondary': '#182F59',
+        'dark-secondary-container': '#304671',
+        'dark-on-secondary-container': '#9FB5E7',
+        'dark-tertiary': '#FFB786',
+        'dark-on-tertiary': '#502400',
+        'dark-tertiary-container': '#DF7412',
+        'dark-on-tertiary-container': '#351600',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#081425',
+        'dark-on-background': '#D8E3FB',
+        'dark-surface': '#081425',
+        'dark-surface-dim': '#081425',
+        'dark-surface-bright': '#2F3A4C',
+        'dark-surface-container-lowest': '#040E1F',
+        'dark-surface-container-low': '#111C2D',
+        'dark-surface-container': '#152031',
+        'dark-surface-container-high': '#1F2A3C',
+        'dark-surface-container-highest': '#2A3548',
+        'dark-on-surface': '#D8E3FB',
+        'dark-surface-variant': '#424754',
+        'dark-on-surface-variant': '#C2C6D6',
+        'dark-outline': '#8C909F',
+        'dark-outline-variant': '#424754',
+        'dark-inverse-surface': '#D8E3FB',
+        'dark-inverse-on-surface': '#263143',
+        'dark-inverse-primary': '#005AC2',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Display"', 'sans-serif'],
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'title': ['"Red Hat Display"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['34px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '34px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;600;700&amp;family=Red+Hat+Display:wght@600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Barra superior -->
+  <header class="bg-dark-surface-container-low border-b border-dark-outline-variant px-gutter-lg py-gutter-md">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex flex-wrap items-center gap-gutter-lg">
+        <h1 class="font-headline text-headline-md text-dark-on-surface" data-design-text-token="headline-md">
+          Gemelo digital · Alumbrado público
+        </h1>
+
+        <nav aria-label="Vistas del gemelo digital">
+          <div role="tablist" aria-label="Vistas del gemelo digital" class="flex flex-wrap items-center gap-gutter-xs">
+            <button role="tab" id="tab-reportes" aria-selected="false" aria-controls="panel-reportes" tabindex="-1" class="px-gutter-md py-gutter-sm rounded font-label text-label-md text-dark-on-surface-variant border-b-2 border-transparent hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-md">1 Reportes</span>
+            </button>
+            <button role="tab" id="tab-circuito" aria-selected="false" aria-controls="panel-circuito" tabindex="-1" class="px-gutter-md py-gutter-sm rounded font-label text-label-md text-dark-on-surface-variant border-b-2 border-transparent hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-md">2 Circuito</span>
+            </button>
+            <button role="tab" id="tab-cierres" aria-selected="false" aria-controls="panel-cierres" tabindex="-1" class="px-gutter-md py-gutter-sm rounded font-label text-label-md text-dark-on-surface-variant border-b-2 border-transparent hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-md">3 Cierres</span>
+            </button>
+            <button role="tab" id="tab-prioridad" aria-selected="true" aria-controls="panel-prioridad" tabindex="0" class="px-gutter-md py-gutter-sm rounded font-label text-label-md text-dark-primary border-b-2 border-dark-primary bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-md">4 Prioridad</span>
+            </button>
+            <button role="tab" id="tab-cuadrillas" aria-selected="false" aria-controls="panel-cuadrillas" tabindex="-1" class="px-gutter-md py-gutter-sm rounded font-label text-label-md text-dark-on-surface-variant border-b-2 border-transparent hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-md">5 Día de cuadrillas</span>
+            </button>
+          </div>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm bg-dark-surface-container border border-dark-outline-variant rounded px-gutter-md py-gutter-xs">
+        <span class="font-mono text-mono-md text-dark-on-surface tabular-nums" id="ahora-indicador" data-design-text-token="mono-md">
+          Ahora: hora 100
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido principal -->
+  <main class="flex-1 px-gutter-lg py-gutter-lg">
+    <div class="max-w-7xl mx-auto">
+
+      <!-- Panel activo: 4 Prioridad -->
+      <div role="tabpanel" id="panel-prioridad" aria-labelledby="tab-prioridad" tabindex="0" class="flex flex-col gap-gutter-lg">
+
+        <!-- Barra de consulta opcional al gemelo y estados visibles -->
+        <section aria-label="Consulta al gemelo" class="bg-dark-surface-container-low border border-dark-outline-variant rounded-md px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-md">
+            <span class="font-label text-label-md text-dark-on-surface-variant" data-design-text-token="label-md">
+              Colonia Lomas del Pacífico · Tijuana
+            </span>
+            <span class="w-px h-5 bg-dark-outline-variant inline-block" aria-hidden="true"></span>
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <label for="input-hora" class="font-label text-label-md text-dark-on-surface-variant" data-design-text-token="label-md">
+                Cambiar la hora
+              </label>
+              <input id="input-hora" type="number" inputmode="numeric" value="100" min="0" class="w-28 px-gutter-sm py-gutter-xs rounded bg-dark-surface-container-lowest border border-dark-outline-variant text-dark-on-surface font-mono text-mono-md tabular-nums focus:border-status-focus focus:ring-1 focus:ring-status-focus focus:outline-none">
+              <button id="btn-preguntar" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-dark-primary text-dark-on-primary font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-dark-primary-container hover:text-dark-on-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-status-focus">
+                <span data-design-text-token="label-md">Preguntar de nuevo</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Selector de estado visible del gemelo (Normal / Cargando / Error) -->
+          <div class="flex items-center gap-gutter-xs" role="group" aria-label="Estado de respuesta del gemelo">
+            <span class="font-label text-label-md text-dark-on-surface-variant mr-gutter-xs" data-design-text-token="label-md">Estado:</span>
+            <button type="button" data-state-btn="ok" class="px-gutter-sm py-gutter-xs rounded font-label text-label-md bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant">
+              <span data-design-text-token="label-md">Respuesta</span>
+            </button>
+            <button type="button" data-state-btn="loading" class="px-gutter-sm py-gutter-xs rounded font-label text-label-md bg-dark-surface-container text-dark-on-surface-variant border border-transparent hover:border-dark-outline-variant">
+              <span data-design-text-token="label-md">Carga</span>
+            </button>
+            <button type="button" data-state-btn="error" class="px-gutter-sm py-gutter-xs rounded font-label text-label-md bg-dark-surface-container text-dark-on-surface-variant border border-transparent hover:border-dark-outline-variant">
+              <span data-design-text-token="label-md">Error</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Banner visible de carga -->
+        <div id="estado-carga" class="hidden bg-dark-surface-container border border-dark-outline-variant rounded-md px-gutter-lg py-gutter-md flex items-center gap-gutter-md" role="status" aria-live="polite">
+          <span class="material-symbols-outlined text-status-focus text-headline-md" aria-hidden="true">sync</span>
+          <p class="font-body text-body-lg text-dark-on-surface" data-design-text-token="body-lg">
+            Consultando el gemelo digital para la hora solicitada…
+          </p>
+        </div>
+
+        <!-- Banner visible de error -->
+        <div id="estado-error" class="hidden bg-dark-error-container border border-dark-error rounded-md px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md" role="alert">
+          <div class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-dark-on-error-container text-headline-md" aria-hidden="true">error</span>
+            <div>
+              <p class="font-label text-label-lg text-dark-on-error-container" data-design-text-token="label-lg">
+                No se pudo consultar el gemelo
+              </p>
+              <p class="font-body text-body-md text-dark-on-error-container" data-design-text-token="body-md">
+                El servicio del gemelo no respondió a tiempo. La pantalla no calcula prioridades locales.
+              </p>
+            </div>
+          </div>
+          <button id="btn-reintentar" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center px-gutter-md py-gutter-xs rounded bg-dark-surface-container-low text-dark-on-surface border border-dark-outline-variant font-label text-label-md hover:bg-dark-surface-container-high">
+            <span data-design-text-token="label-md">Reintentar consulta</span>
+          </button>
+        </div>
+
+        <!-- Rejilla principal 60% / 40% -->
+        <div id="contenido-gemelo" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- Columna izquierda (60% -> 7 de 12 columnas en desktop) -->
+          <div class="lg:col-span-7 flex flex-col gap-gutter-lg">
+
+            <!-- Tarjeta: Mapa de fallas (esquemático) -->
+            <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-lg relative">
+              <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+                <div>
+                  <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Mapa de fallas</h2>
+                  <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">
+                    Esquema lineal por calle y orden de circuito. Pase el cursor sobre una luminaria para ver su ficha.
+                  </p>
+                </div>
+                <span class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-md">
+                  5 calles · 24 luminarias
+                </span>
+              </header>
+
+              <!-- Esquema de calles y luminarias -->
+              <div class="flex flex-col gap-gutter-lg py-gutter-sm" id="mapa-esquematico">
+
+                <!-- Calle 1: Cedros (atender) -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-gutter-md">
+                  <div class="sm:col-span-3 flex flex-col">
+                    <span class="font-label text-label-lg text-dark-on-surface" data-design-text-token="label-lg">C. Cedros</span>
+                    <span class="font-mono text-mono-md text-status-focus" data-design-text-token="mono-md">atender</span>
+                  </div>
+                  <div class="sm:col-span-9 relative flex items-center justify-between py-gutter-sm">
+                    <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-2 border-dark-outline-variant" aria-hidden="true"></div>
+                    <!-- Luminarias en orden -->
+                    <button type="button" class="lum-node relative z-10 w-5 h-5 rounded-full bg-status-on border-2 border-dark-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-C01" data-circuito="C-02" data-tablero="TAB-N1" data-altura="9 m" data-sensibles="Ninguno" data-estado="Encendida" aria-label="LUM-C01 Encendida"></button>
+
+                    <button type="button" class="lum-node relative z-10 w-6 h-6 rounded-full bg-status-off ring-4 ring-status-focus border-2 border-dark-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-C02" data-circuito="C-02" data-tablero="TAB-N1" data-altura="9 m" data-sensibles="Primaria Benito Juárez" data-estado="Apagada con certeza (atender)" aria-label="LUM-C02 Apagada con certeza, atender"></button>
+
+                    <button type="button" class="lum-node relative z-10 w-6 h-6 rounded-full bg-status-off ring-4 ring-status-focus border-2 border-dark-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-C03" data-circuito="C-02" data-tablero="TAB-N1" data-altura="9 m" data-sensibles="Primaria Benito Juárez, Cruce peligroso" data-estado="Apagada con certeza (atender)" aria-label="LUM-C03 Apagada con certeza, atender"></button>
+
+                    <button type="button" class="lum-node relative z-10 w-6 h-6 rounded-full bg-status-off ring-4 ring-status-focus border-2 border-dark-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-C04" data-circuito="C-02" data-tablero="TAB-N1" data-altura="9 m" data-sensibles="Cruce peligroso Cedros-Mirador" data-estado="Apagada con certeza (atender)" aria-label="LUM-C04 Apagada con certeza, atender"></button>
+
+                    <button type="button" class="lum-node relative z-10 w-5 h-5 rounded-full bg-status-on border-2 border-dark-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-C05" data-circuito="C-02" data-tablero="TAB-N1" data-altura="9 m" data-sensibles="Ninguno" data-estado="Encendida" aria-label="LUM-C05 Encendida"></button>
+                  </div>
+                </div>
+
+                <!-- Calle 2: Av. Pinos (pospuesto) -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-gutter-md">
+                  <div class="sm:col-span-3 flex flex-col">
+                    <span class="font-label text-label-lg text-dark-on-surface" data-design-text-token="label-lg">Av. Pinos</span>
+                    <span class="font-mono text-mono-md text-status-warning" data-design-text-token="mono-md">pospuesto</span>
+                  </div>
+                  <div class="sm:col-span-9 relative flex items-center justify-between py-gutter-sm">
+                    <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-2 border-dark-outline-variant" aria-hidden="true"></div>
+                    <button type="button" class="lum-node relative z-10 w-5 h-5 rounded-full bg-status-on border-2 border-dark-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-P01" data-circuito="C-04" data-tablero="TAB-S2" data-altura="11 m" data-sensibles="Ninguno" data-estado="Encendida" aria-label="LUM-P01 Encendida"></button>
+
+                    <button type="button" class="lum-node relative z-10 w-6 h-6 rounded-full bg-status-off ring-4 ring-status-warning border-2 border-dark-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-P02" data-circuito="C-04" data-tablero="TAB-S2" data-altura="11 m" data-sensibles="Clínica periférica IMSS" data-estado="Apagada con certeza (pospuesto)" aria-label="LUM-P02 Apagada con certeza, pospuesto"></button>
+
+                    <button type="button" class="lum-node relative z-10 w-6 h-6 rounded-full bg-dark-surface-container-low border-2 border-dashed border-status-off ring-4 ring-status-warning focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-P03" data-circuito="C-04" data-tablero="TAB-S2" data-altura="11 m" data-sensibles="Clínica periférica IMSS" data-estado="Apagada probable (pospuesto)" aria-label="LUM-P03 Apagada probable, pospuesto"></button>
+
+                    <button type="button" class="lum-node relative z-10 w-5 h-5 rounded-full bg-status-on border-2 border-dark-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-P04" data-circuito="C-04" data-tablero="TAB-S2" data-altura="11 m" data-sensibles="Ninguno" data-estado="Encendida" aria-label="LUM-P04 Encendida"></button>
+
+                    <button type="button" class="lum-node relative z-10 w-5 h-5 rounded-full bg-status-on border-2 border-dark-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-P05" data-circuito="C-04" data-tablero="TAB-S2" data-altura="11 m" data-sensibles="Ninguno" data-estado="Encendida" aria-label="LUM-P05 Encendida"></button>
+                  </div>
+                </div>
+
+                <!-- Calle 3: C. Encinos (pospuesto) -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-gutter-md">
+                  <div class="sm:col-span-3 flex flex-col">
+                    <span class="font-label text-label-lg text-dark-on-surface" data-design-text-token="label-lg">C. Encinos</span>
+                    <span class="font-mono text-mono-md text-status-warning" data-design-text-token="mono-md">pospuesto</span>
+                  </div>
+                  <div class="sm:col-span-9 relative flex items-center justify-between py-gutter-sm">
+                    <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-2 border-dark-outline-variant" aria-hidden="true"></div>
+                    <button type="button" class="lum-node relative z-10 w-5 h-5 rounded-full bg-status-on border-2 border-dark-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-E01" data-circuito="C-03" data-tablero="TAB-N1" data-altura="8 m" data-sensibles="Ninguno" data-estado="Encendida" aria-label="LUM-E01 Encendida"></button>
+
+                    <button type="button" class="lum-node relative z-10 w-5 h-5 rounded-full bg-status-on border-2 border-dark-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-E02" data-circuito="C-03" data-tablero="TAB-N1" data-altura="8 m" data-sensibles="Ninguno" data-estado="Encendida" aria-label="LUM-E02 Encendida"></button>
+
+                    <button type="button" class="lum-node relative z-10 w-6 h-6 rounded-full bg-dark-surface-container-low border-2 border-dashed border-status-off ring-4 ring-status-warning focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-E03" data-circuito="C-03" data-tablero="TAB-N1" data-altura="8 m" data-sensibles="Ninguno" data-estado="Apagada probable (pospuesto)" aria-label="LUM-E03 Apagada probable, pospuesto"></button>
+
+                    <button type="button" class="lum-node relative z-10 w-5 h-5 rounded-full bg-status-on border-2 border-dark-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-E04" data-circuito="C-03" data-tablero="TAB-N1" data-altura="8 m" data-sensibles="Ninguno" data-estado="Encendida" aria-label="LUM-E04 Encendida"></button>
+                  </div>
+                </div>
+
+                <!-- Calle 4: C. Sauces (orden no verificado -> línea punteada) -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-gutter-md">
+                  <div class="sm:col-span-3 flex flex-col">
+                    <span class="font-label text-label-lg text-dark-on-surface" data-design-text-token="label-lg">C. Sauces</span>
+                    <span class="font-label text-label-md text-dark-on-surface-variant" data-design-text-token="label-md">orden no verificado</span>
+                  </div>
+                  <div class="sm:col-span-9 relative flex items-center justify-between py-gutter-sm">
+                    <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-2 border-dashed border-dark-outline" aria-hidden="true"></div>
+                    <button type="button" class="lum-node relative z-10 w-5 h-5 rounded-full bg-status-on border-2 border-dark-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-S01" data-circuito="C-05" data-tablero="TAB-S2" data-altura="8 m" data-sensibles="Ninguno" data-estado="Encendida" aria-label="LUM-S01 Encendida"></button>
+
+                    <button type="button" class="lum-node relative z-10 w-6 h-6 rounded-full bg-status-unknown text-on-status-unknown flex items-center justify-center font-mono text-mono-md border-2 border-dark-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-S02" data-circuito="C-05" data-tablero="TAB-S2" data-altura="8 m" data-sensibles="Ninguno" data-estado="Se desconoce" aria-label="LUM-S02 Se desconoce">?</button>
+
+                    <button type="button" class="lum-node relative z-10 w-6 h-6 rounded-full bg-status-unknown text-on-status-unknown flex items-center justify-center font-mono text-mono-md border-2 border-dark-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-S03" data-circuito="C-05" data-tablero="TAB-S2" data-altura="8 m" data-sensibles="Cruce peligroso Sauces" data-estado="Se desconoce" aria-label="LUM-S03 Se desconoce">?</button>
+
+                    <button type="button" class="lum-node relative z-10 w-5 h-5 rounded-full bg-status-on border-2 border-dark-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-S04" data-circuito="C-05" data-tablero="TAB-S2" data-altura="8 m" data-sensibles="Ninguno" data-estado="Encendida" aria-label="LUM-S04 Encendida"></button>
+
+                    <button type="button" class="lum-node relative z-10 w-5 h-5 rounded-full bg-status-on border-2 border-dark-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-S05" data-circuito="C-05" data-tablero="TAB-S2" data-altura="8 m" data-sensibles="Ninguno" data-estado="Encendida" aria-label="LUM-S05 Encendida"></button>
+                  </div>
+                </div>
+
+                <!-- Calle 5: Blvd. Mirador -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-gutter-md">
+                  <div class="sm:col-span-3 flex flex-col">
+                    <span class="font-label text-label-lg text-dark-on-surface" data-design-text-token="label-lg">Blvd. Mirador</span>
+                  </div>
+                  <div class="sm:col-span-9 relative flex items-center justify-between py-gutter-sm">
+                    <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-2 border-dark-outline-variant" aria-hidden="true"></div>
+                    <button type="button" class="lum-node relative z-10 w-5 h-5 rounded-full bg-status-on border-2 border-dark-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-M01" data-circuito="C-01" data-tablero="TAB-N1" data-altura="12 m" data-sensibles="Cruce peligroso Cedros-Mirador" data-estado="Encendida" aria-label="LUM-M01 Encendida"></button>
+                    <button type="button" class="lum-node relative z-10 w-5 h-5 rounded-full bg-status-on border-2 border-dark-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-M02" data-circuito="C-01" data-tablero="TAB-N1" data-altura="12 m" data-sensibles="Ninguno" data-estado="Encendida" aria-label="LUM-M02 Encendida"></button>
+                    <button type="button" class="lum-node relative z-10 w-5 h-5 rounded-full bg-status-on border-2 border-dark-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-M03" data-circuito="C-01" data-tablero="TAB-N1" data-altura="12 m" data-sensibles="Ninguno" data-estado="Encendida" aria-label="LUM-M03 Encendida"></button>
+                    <button type="button" class="lum-node relative z-10 w-5 h-5 rounded-full bg-status-on border-2 border-dark-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-M04" data-circuito="C-01" data-tablero="TAB-N1" data-altura="12 m" data-sensibles="Clínica periférica IMSS" data-estado="Encendida" aria-label="LUM-M04 Encendida"></button>
+                    <button type="button" class="lum-node relative z-10 w-5 h-5 rounded-full bg-status-on border-2 border-dark-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary" data-id="LUM-M05" data-circuito="C-01" data-tablero="TAB-N1" data-altura="12 m" data-sensibles="Ninguno" data-estado="Encendida" aria-label="LUM-M05 Encendida"></button>
+                  </div>
+                </div>
+
+              </div>
+
+              <!-- Tarjeta flotante de inspección al pasar el cursor (hover/focus) -->
+              <div id="lum-tooltip" role="status" aria-live="polite" class="hidden absolute z-30 w-80 bg-dark-surface-container-highest border border-dark-outline rounded-md p-gutter-md pointer-events-none">
+                <div class="flex items-center justify-between gap-gutter-sm mb-gutter-xs">
+                  <span id="tt-id" class="font-mono text-mono-md text-dark-on-surface" data-design-text-token="mono-md">LUM-C03</span>
+                  <span id="tt-estado" class="font-label text-label-md text-status-off" data-design-text-token="label-md">Apagada con certeza</span>
+                </div>
+                <dl class="grid grid-cols-2 gap-x-gutter-md gap-y-gutter-xs">
+                  <div>
+                    <dt class="font-label text-label-md text-dark-on-surface-variant" data-design-text-token="label-md">Circuito</dt>
+                    <dd id="tt-circuito" class="font-mono text-mono-md text-dark-on-surface" data-design-text-token="mono-md">C-02</dd>
+                  </div>
+                  <div>
+                    <dt class="font-label text-label-md text-dark-on-surface-variant" data-design-text-token="label-md">Tablero</dt>
+                    <dd id="tt-tablero" class="font-mono text-mono-md text-dark-on-surface" data-design-text-token="mono-md">TAB-N1</dd>
+                  </div>
+                  <div>
+                    <dt class="font-label text-label-md text-dark-on-surface-variant" data-design-text-token="label-md">Altura</dt>
+                    <dd id="tt-altura" class="font-mono text-mono-md text-dark-on-surface" data-design-text-token="mono-md">9 m</dd>
+                  </div>
+                  <div class="col-span-2">
+                    <dt class="font-label text-label-md text-dark-on-surface-variant" data-design-text-token="label-md">Sitios sensibles</dt>
+                    <dd id="tt-sensibles" class="font-body text-body-md text-dark-on-surface" data-design-text-token="body-md">Primaria Benito Juárez, Cruce peligroso</dd>
+                  </div>
+                </dl>
+              </div>
+
+              <!-- Leyenda debajo del mapa -->
+              <footer class="border-t border-dark-outline-variant pt-gutter-md flex flex-wrap items-center gap-x-gutter-lg gap-y-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-4 h-4 rounded-full bg-status-off inline-block" aria-hidden="true"></span>
+                  <span class="font-body text-body-md text-dark-on-surface" data-design-text-token="body-md">Apagada con certeza</span>
+                </div>
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-4 h-4 rounded-full bg-dark-surface-container-low border-2 border-dashed border-status-off inline-block" aria-hidden="true"></span>
+                  <span class="font-body text-body-md text-dark-on-surface" data-design-text-token="body-md">Apagada probable</span>
+                </div>
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-4 h-4 rounded-full bg-status-on inline-block" aria-hidden="true"></span>
+                  <span class="font-body text-body-md text-dark-on-surface" data-design-text-token="body-md">Encendida</span>
+                </div>
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-5 h-5 rounded-full bg-status-unknown text-on-status-unknown inline-flex items-center justify-center font-mono text-mono-md" aria-hidden="true">?</span>
+                  <span class="font-body text-body-md text-dark-on-surface" data-design-text-token="body-md">Se desconoce</span>
+                </div>
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-4 h-4 rounded-full bg-dark-surface-container-low ring-2 ring-status-focus inline-block" aria-hidden="true"></span>
+                  <span class="font-body text-body-md text-dark-on-surface" data-design-text-token="body-md">Aro: atender</span>
+                </div>
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-4 h-4 rounded-full bg-dark-surface-container-low ring-2 ring-status-warning inline-block" aria-hidden="true"></span>
+                  <span class="font-body text-body-md text-dark-on-surface" data-design-text-token="body-md">Aro: pospuesto</span>
+                </div>
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-6 border-t-2 border-dashed border-dark-outline inline-block" aria-hidden="true"></span>
+                  <span class="font-body text-body-md text-dark-on-surface" data-design-text-token="body-md">Orden no verificado</span>
+                </div>
+              </footer>
+            </article>
+
+            <!-- Debajo del mapa: Tarjeta Gráfica (marco + ejemplo de barras peso por lugar) -->
+            <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-md">
+                <div>
+                  <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Gráfica · Peso por lugar</h2>
+                  <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">
+                    Comparativa de peso reportado por el gemelo para cada tramo o calle.
+                  </p>
+                </div>
+                <span class="font-label text-label-md text-dark-on-surface-variant" data-design-text-token="label-md">Ejemplo</span>
+              </header>
+
+              <!-- Marco con ejes y gráfica de barras de ejemplo -->
+              <div class="bg-dark-surface-container border border-dark-outline-variant rounded p-gutter-lg">
+                <div class="grid grid-cols-12 gap-gutter-md items-end h-44">
+                  <!-- Eje Y -->
+                  <div class="col-span-2 h-full flex flex-col justify-between items-end pr-gutter-sm border-r border-dark-outline-variant font-mono text-mono-md text-dark-on-surface-variant tabular-nums">
+                    <span data-design-text-token="mono-md">8</span>
+                    <span data-design-text-token="mono-md">4</span>
+                    <span data-design-text-token="mono-md">0</span>
+                  </div>
+                  <!-- Barras sobre eje X -->
+                  <div class="col-span-10 h-full flex items-end justify-around gap-gutter-md border-b border-dark-outline-variant pb-gutter-xs px-gutter-sm">
+                    <div class="flex flex-col items-center gap-gutter-xs w-16">
+                      <span class="font-mono text-mono-md text-status-focus tabular-nums" data-design-text-token="mono-md">6</span>
+                      <div class="w-full bg-status-focus rounded-t-sm h-28" aria-label="Cedros peso 6"></div>
+                    </div>
+                    <div class="flex flex-col items-center gap-gutter-xs w-16">
+                      <span class="font-mono text-mono-md text-status-warning tabular-nums" data-design-text-token="mono-md">5</span>
+                      <div class="w-full bg-status-warning rounded-t-sm h-24" aria-label="Pinos peso 5"></div>
+                    </div>
+                    <div class="flex flex-col items-center gap-gutter-xs w-16">
+                      <span class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-md">2</span>
+                      <div class="w-full bg-dark-secondary rounded-t-sm h-10" aria-label="Encinos peso 2"></div>
+                    </div>
+                    <div class="flex flex-col items-center gap-gutter-xs w-16">
+                      <span class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-md">1</span>
+                      <div class="w-full bg-dark-outline rounded-t-sm h-5" aria-label="Sauces peso 1"></div>
+                    </div>
+                    <div class="flex flex-col items-center gap-gutter-xs w-16">
+                      <span class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-md">0</span>
+                      <div class="w-full bg-dark-outline-variant rounded-t-sm h-1" aria-label="Mirador peso 0"></div>
+                    </div>
+                  </div>
+                </div>
+                <!-- Etiquetas eje X -->
+                <div class="grid grid-cols-12 gap-gutter-md pt-gutter-sm">
+                  <div class="col-span-2 text-right pr-gutter-sm">
+                    <span class="font-label text-label-md text-dark-on-surface-variant" data-design-text-token="label-md">Lugar</span>
+                  </div>
+                  <div class="col-span-10 flex justify-around px-gutter-sm font-label text-label-md text-dark-on-surface">
+                    <span data-design-text-token="label-md">Cedros</span>
+                    <span data-design-text-token="label-md">Pinos</span>
+                    <span data-design-text-token="label-md">Encinos</span>
+                    <span data-design-text-token="label-md">Sauces</span>
+                    <span data-design-text-token="label-md">Mirador</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+          </div>
+
+          <!-- Columna derecha (40% -> 5 de 12 columnas en desktop) -->
+          <div class="lg:col-span-5 flex flex-col gap-gutter-lg">
+
+            <!-- Tarjeta 1: Decisión -->
+            <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-md">
+                <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Decisión</h2>
+                <span id="decision-regla" data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded bg-dark-secondary-container text-dark-on-secondary-container font-label text-label-md">
+                  <span data-design-text-token="label-md">mayor peso</span>
+                </span>
+              </header>
+              <div>
+                <p id="decision-texto" class="font-headline text-headline-lg text-dark-on-surface text-balance" data-design-text-token="headline-lg">
+                  Atender primero: tramo de Cedros (3 luminarias)
+                </p>
+              </div>
+            </article>
+
+            <!-- Tarjeta 2: Por qué -->
+            <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+              <header>
+                <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">Por qué</h2>
+              </header>
+              <ul id="por-que-lista" class="flex flex-col gap-gutter-sm">
+                <li class="bg-dark-surface-container border border-dark-outline-variant rounded p-gutter-md flex items-start justify-between gap-gutter-md">
+                  <span class="font-body text-body-lg text-dark-on-surface" data-design-text-token="body-lg">
+                    Peso 6: primaria 3 + cruce peligroso 2 + tramo oscuro 1
+                  </span>
+                </li>
+                <li class="bg-dark-surface-container border border-dark-outline-variant rounded p-gutter-md flex items-start justify-between gap-gutter-md">
+                  <span class="font-body text-body-lg text-dark-on-surface tabular-nums" data-design-text-token="body-lg">
+                    Antigüedad 54 h de 72 h
+                  </span>
+                </li>
+                <li class="bg-dark-surface-container border border-dark-outline-variant rounded p-gutter-md flex items-start justify-between gap-gutter-md">
+                  <span class="font-body text-body-lg text-dark-on-surface" data-design-text-token="body-lg">
+                    Circuito C-02 sin cierre programado en tablero TAB-N1
+                  </span>
+                </li>
+              </ul>
+            </article>
+
+            <!-- Tarjeta 3: A quién se le falla -->
+            <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="bg-dark-surface-container-low border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+              <header>
+                <h2 class="font-title text-title-md text-dark-on-surface" data-design-text-token="title-md">A quién se le falla</h2>
+              </header>
+              <div id="pospuestos-lista" class="flex flex-col gap-gutter-md">
+
+                <article data-component-id="card-filled" data-component-type="card" data-component-variant="filled" class="bg-dark-surface-container rounded p-gutter-md border border-dark-outline-variant flex flex-col gap-gutter-sm">
+                  <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                    <h3 class="font-label text-label-lg text-dark-on-surface" data-design-text-token="label-lg">Av. Pinos (2 luminarias)</h3>
+                    <span data-component-id="badge-error" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded bg-dark-error-container text-dark-on-error-container font-label text-label-md tabular-nums">
+                      <span data-design-text-token="label-md">si espera un día: incumple por 18 h</span>
+                    </span>
+                  </header>
+                  <div>
+                    <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">
+                      Qué tendría que cambiar: peso mayor a 6 o que Cedros baje de prioridad.
+                    </p>
+                  </div>
+                </article>
+
+                <article data-component-id="card-filled" data-component-type="card" data-component-variant="filled" class="bg-dark-surface-container rounded p-gutter-md border border-dark-outline-variant flex flex-col gap-gutter-sm">
+                  <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                    <h3 class="font-label text-label-lg text-dark-on-surface" data-design-text-token="label-lg">C. Encinos (1 luminaria)</h3>
+                    <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded bg-status-on text-on-status-on font-label text-label-md tabular-nums">
+                      <span data-design-text-token="label-md">si espera un día: cumple su meta con 38 h de holgura</span>
+                    </span>
+                  </header>
+                  <div>
+                    <p class="font-body text-body-md text-dark-on-surface-variant" data-design-text-token="body-md">
+                      Qué tendría que cambiar: confirmación de falla en luminaria adyacente o sitio sensible cercano.
+                    </p>
+                  </div>
+                </article>
+
+              </div>
+            </article>
+
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Paneles ocultos de las otras pestañas -->
+      <div role="tabpanel" id="panel-reportes" aria-labelledby="tab-reportes" tabindex="0" hidden>
+        <p class="font-body text-body-lg text-dark-on-surface-variant" data-design-text-token="body-lg">Vista 1 Reportes.</p>
+      </div>
+      <div role="tabpanel" id="panel-circuito" aria-labelledby="tab-circuito" tabindex="0" hidden>
+        <p class="font-body text-body-lg text-dark-on-surface-variant" data-design-text-token="body-lg">Vista 2 Circuito.</p>
+      </div>
+      <div role="tabpanel" id="panel-cierres" aria-labelledby="tab-cierres" tabindex="0" hidden>
+        <p class="font-body text-body-lg text-dark-on-surface-variant" data-design-text-token="body-lg">Vista 3 Cierres.</p>
+      </div>
+      <div role="tabpanel" id="panel-cuadrillas" aria-labelledby="tab-cuadrillas" tabindex="0" hidden>
+        <p class="font-body text-body-lg text-dark-on-surface-variant" data-design-text-token="body-lg">Vista 5 Día de cuadrillas.</p>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var tooltip = document.getElementById('lum-tooltip');
+      var ttId = document.getElementById('tt-id');
+      var ttEstado = document.getElementById('tt-estado');
+      var ttCircuito = document.getElementById('tt-circuito');
+      var ttTablero = document.getElementById('tt-tablero');
+      var ttAltura = document.getElementById('tt-altura');
+      var ttSensibles = document.getElementById('tt-sensibles');
+      var mapCard = tooltip ? tooltip.parentElement : null;
+
+      function showTooltip(node) {
+        if (!tooltip || !mapCard) return;
+        ttId.textContent = node.dataset.id || '';
+        ttEstado.textContent = node.dataset.estado || '';
+        ttCircuito.textContent = node.dataset.circuito || '';
+        ttTablero.textContent = node.dataset.tablero || '';
+        ttAltura.textContent = node.dataset.altura || '';
+        ttSensibles.textContent = node.dataset.sensibles || 'Ninguno';
+
+        var cardRect = mapCard.getBoundingClientRect();
+        var nodeRect = node.getBoundingClientRect();
+        var left = nodeRect.left - cardRect.left + 16;
+        if (left + 320 > cardRect.width) {
+          left = Math.max(16, nodeRect.left - cardRect.left - 320);
+        }
+        var top = nodeRect.bottom - cardRect.top + 10;
+        tooltip.style.left = left + 'px';
+        tooltip.style.top = top + 'px';
+        tooltip.classList.remove('hidden');
+      }
+
+      function hideTooltip() {
+        if (tooltip) tooltip.classList.add('hidden');
+      }
+
+      var nodes = document.querySelectorAll('.lum-node');
+      nodes.forEach(function (node) {
+        node.addEventListener('mouseenter', function () { showTooltip(node); });
+        node.addEventListener('focus', function () { showTooltip(node); });
+        node.addEventListener('mouseleave', hideTooltip);
+        node.addEventListener('blur', hideTooltip);
+      });
+
+      var estadoCarga = document.getElementById('estado-carga');
+      var estadoError = document.getElementById('estado-error');
+      var contenido = document.getElementById('contenido-gemelo');
+      var stateBtns = document.querySelectorAll('[data-state-btn]');
+
+      function setGemeloState(state) {
+        estadoCarga.classList.toggle('hidden', state !== 'loading');
+        estadoError.classList.toggle('hidden', state !== 'error');
+        contenido.classList.toggle('opacity-50', state === 'loading');
+        stateBtns.forEach(function (btn) {
+          var active = btn.dataset.stateBtn === state;
+          btn.classList.toggle('bg-dark-surface-container-high', active);
+          btn.classList.toggle('text-dark-on-surface', active);
+          btn.classList.toggle('border-dark-outline-variant', active);
+          btn.classList.toggle('bg-dark-surface-container', !active);
+          btn.classList.toggle('text-dark-on-surface-variant', !active);
+          btn.classList.toggle('border-transparent', !active);
+        });
+      }
+
+      stateBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setGemeloState(btn.dataset.stateBtn);
+        });
+      });
+
+      var inputHora = document.getElementById('input-hora');
+      var btnPreguntar = document.getElementById('btn-preguntar');
+      var ahoraIndicador = document.getElementById('ahora-indicador');
+      var decisionTexto = document.getElementById('decision-texto');
+      var decisionRegla = document.getElementById('decision-regla').querySelector('span');
+
+      var respuestasEjemplo = {
+        '100': {
+          texto: 'Atender primero: tramo de Cedros (3 luminarias)',
+          regla: 'mayor peso'
+        },
+        '118': {
+          texto: 'Atender primero: Av. Pinos (2 luminarias)',
+          regla: 'vencimiento de meta'
+        }
+      };
+
+      function consultarGemelo() {
+        var hora = (inputHora.value || '100').trim();
+        setGemeloState('loading');
+        setTimeout(function () {
+          ahoraIndicador.textContent = 'Ahora: hora ' + hora;
+          if (respuestasEjemplo[hora]) {
+            decisionTexto.textContent = respuestasEjemplo[hora].texto;
+            decisionRegla.textContent = respuestasEjemplo[hora].regla;
+            setGemeloState('ok');
+          } else {
+            decisionTexto.textContent = 'Atender primero: tramo de Cedros (3 luminarias)';
+            decisionRegla.textContent = 'mayor peso';
+            setGemeloState('ok');
+          }
+        }, 350);
+      }
+
+      if (btnPreguntar) {
+        btnPreguntar.addEventListener('click', consultarGemelo);
+      }
+      var btnReintentar = document.getElementById('btn-reintentar');
+      if (btnReintentar) {
+        btnReintentar.addEventListener('click', consultarGemelo);
+      }
+    })();
+  </script>
+
+
+</body></html>
