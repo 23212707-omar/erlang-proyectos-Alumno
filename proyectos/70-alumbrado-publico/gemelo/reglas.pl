@@ -3,14 +3,18 @@
 
 :- module(reglas, [veredicto/2, misma_falla/2, explicacion/2,
                    estado_circuito/2, tablero_sin_energia/1, apagada/2,
-                   causa_reporte/2, camino/2]).
+                   causa_reporte/2, camino/2,
+                   cierre/3, cierre_dudoso/3, reincidencia/3, estado_cierre/3,
+                   causa_reincidencia/2, revision/3]).
 
 :- use_module(library(apply)).
 :- use_module(library(lists)).
 
 :- discontiguous veredicto/2, misma_falla/2, explicacion/2,
                  estado_circuito/2, tablero_sin_energia/1, apagada/2,
-                 causa_reporte/2, camino/2.
+                 causa_reporte/2, camino/2,
+                 cierre/3, cierre_dudoso/3, reincidencia/3, estado_cierre/3,
+                 causa_reincidencia/2, revision/3.
 
 % veredicto(+Reporte, -V)   V = asignado(L) | ambiguo([L,...]) | no_corroborado([L,...]) | sin_candidata
 % misma_falla(+R1, +R2)     verdadero si apuntan a la misma luminaria y no hubo reparación entre los dos
@@ -268,3 +272,124 @@ circuitos_de(Luminarias, Circuitos) :-
 camino(Luminaria, [Tablero, Circuito, Luminaria]) :-
     luminaria(Luminaria, _, Circuito),
     circuito(Circuito, Tablero).
+
+% Situación 3: cierres dudosos y reincidencias.
+
+% cierre(+Luminaria, ?Cuadrilla, ?Hora)
+% Un cierre es un evento de reparación hecho por una cuadrilla.
+cierre(Luminaria, Cuadrilla, Hora) :-
+    evento(Luminaria, reparada(Cuadrilla), Hora).
+
+% cierre_dudoso(+Luminaria, +Hora, -Fuerza)
+% El cierre existe y todas las lecturas de corriente posteriores están fuera de
+% rango. La fuerza depende de cuántas lecturas posteriores hay: dos o más son
+% evidencia fuerte; exactamente una es débil. Sin lecturas posteriores, o con
+% alguna dentro de rango, no es dudoso.
+cierre_dudoso(Luminaria, Hora, Fuerza) :-
+    cierre(Luminaria, _, Hora),
+    findall(Valor,
+            ( lectura(Luminaria, corriente, Valor, HoraLectura),
+              HoraLectura > Hora
+            ),
+            Posteriores),
+    Posteriores \== [],
+    rango(corriente, Minimo, Maximo),
+    \+ ( member(Valor, Posteriores),
+         Valor >= Minimo,
+         Valor =< Maximo
+       ),
+    length(Posteriores, Cuantas),
+    (   Cuantas >= 2
+    ->  Fuerza = fuerte
+    ;   Fuerza = debil
+    ).
+
+% reincidencia(+Luminaria, +Hora, -Reporte)
+% Reporte asignado a la luminaria, con hora posterior al cierre y a menos de la
+% ventana de reincidencia. Puede haber más de un reporte reincidente.
+reincidencia(Luminaria, Hora, Reporte) :-
+    cierre(Luminaria, _, Hora),
+    reporte(Reporte, _, HoraReporte),
+    veredicto(Reporte, asignado(Luminaria)),
+    HoraReporte > Hora,
+    ventana(reincidencia, Ventana),
+    HoraReporte - Hora < Ventana.
+
+% lectura_en_rango_posterior(+Luminaria, +Hora)
+% Hay al menos una lectura de corriente posterior al cierre dentro del rango.
+lectura_en_rango_posterior(Luminaria, Hora) :-
+    lectura(Luminaria, corriente, Valor, HoraLectura),
+    HoraLectura > Hora,
+    rango(corriente, Minimo, Maximo),
+    Valor >= Minimo,
+    Valor =< Maximo.
+
+% estado_cierre(+Luminaria, +Hora, -Estado)
+% Confirmado si alguna lectura posterior tiene corriente (gana sobre todo lo
+% demás). Si no, contradicho cuando la evidencia es fuerte o hay reincidencia.
+% En cualquier otro caso, sin_verificar. Una sola respuesta, sin cortes.
+estado_cierre(Luminaria, Hora, Estado) :-
+    once(cierre(Luminaria, _, Hora)),
+    (   once(lectura_en_rango_posterior(Luminaria, Hora))
+    ->  Estado = confirmado
+    ;   (   once(cierre_dudoso(Luminaria, Hora, fuerte))
+        ;   once(reincidencia(Luminaria, Hora, _))
+        )
+    ->  Estado = contradicho
+    ;   Estado = sin_verificar
+    ).
+
+% causa_reincidencia(+Reporte, -Causa)
+% El reporte está asignado a una luminaria y es reincidente de su cierre más
+% reciente. La causa depende de cómo quedó ese cierre: falla nueva si la
+% corriente volvió (confirmado), cierre dudoso fuerte o débil si las lecturas
+% posteriores lo contradicen, y no_se_sabe en cualquier otro caso.
+causa_reincidencia(Reporte, Causa) :-
+    veredicto(Reporte, asignado(Luminaria)),
+    findall(Hora, reincidencia(Luminaria, Hora, Reporte), Horas),
+    Horas \== [],
+    sort(0, @>=, Horas, [HoraCierre | _]),
+    estado_cierre(Luminaria, HoraCierre, Estado),
+    causa_segun_cierre(Estado, Luminaria, HoraCierre, Causa).
+
+causa_segun_cierre(Estado, Luminaria, Hora, Causa) :-
+    (   Estado = confirmado
+    ->  Causa = falla_nueva
+    ;   cierre_dudoso(Luminaria, Hora, fuerte)
+    ->  Causa = cierre_dudoso
+    ;   cierre_dudoso(Luminaria, Hora, debil)
+    ->  Causa = cierre_dudoso_debil
+    ;   Causa = no_se_sabe
+    ).
+
+% revision(+Luminaria, +Hora, -Resultado)
+% Solo se revisa un cierre contradicho. Si el circuito está caído, el cierre se
+% explica por el tablero; si solo es sospechoso, no exonera a la cuadrilla. En
+% ese caso se listan los otros cierres cercanos de la misma cuadrilla que no
+% estén confirmados, primero los contradichos y luego los sin verificar, por
+% hora ascendente y, a igual hora, por luminaria.
+revision(Luminaria, Hora, Resultado) :-
+    once(cierre(Luminaria, Cuadrilla, Hora)),
+    estado_cierre(Luminaria, Hora, contradicho),
+    luminaria(Luminaria, _, Circuito),
+    (   estado_circuito(Circuito, caido)
+    ->  Resultado = explicado(circuito(Circuito))
+    ;   ventana(revision, Ventana),
+        findall(Rango-Hora2-Luminaria2-Estado,
+                ( cierre(Luminaria2, Cuadrilla, Hora2),
+                  ( Luminaria2 \== Luminaria ; Hora2 \== Hora ),
+                  abs(Hora2 - Hora) =< Ventana,
+                  estado_cierre(Luminaria2, Hora2, Estado),
+                  Estado \== confirmado,
+                  rango_revision(Estado, Rango)
+                ),
+                Claves),
+        sort(Claves, ClavesOrdenadas),
+        findall(cierre(Luminaria2, Hora2, Estado),
+                member(_-Hora2-Luminaria2-Estado, ClavesOrdenadas),
+                OtrosCierres),
+        Resultado = revisar(OtrosCierres)
+    ).
+
+rango_revision(contradicho, 0).
+rango_revision(sin_verificar, 1).
