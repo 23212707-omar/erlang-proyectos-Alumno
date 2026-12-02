@@ -23,6 +23,7 @@ luminaria(l8,  cedros,  c2).
 luminaria(l9,  cedros,  c2).
 luminaria(l10, cedros,  c2).
 % c3: dos sensores con corriente y uno sin corriente.
+luminaria(l24, cedros,  c3).   % misma calle que c2, otro circuito: reporte ambiguo entre circuitos
 luminaria(l11, olmos,   c3).
 luminaria(l12, olmos,   c3).
 luminaria(l13, olmos,   c3).
@@ -53,6 +54,24 @@ lectura(l19, corriente, 0, 19).   % c5: sin corriente
 lectura(l20, corriente, 5, 19).   % c5: con corriente
 lectura(l22, corriente, 5, 19).   % c6: con corriente
 
-% reporte(Reporte, Direccion, Hora), evento(Luminaria, Evento, Hora): sin datos en esta situación.
-:- dynamic reporte/3.
+% --- Paso C: lugares, referencias y reportes -------------------------------------------
+% lugar(Palabra): lugares conocidos del mapa. referencia(Luminaria, Palabra): lugar junto a la luminaria.
+lugar(pollos).
+lugar(mercado).
+lugar(primaria).
+lugar(farmacia).
+referencia(l6,  pollos).
+referencia(l8,  mercado).
+referencia(l13, primaria).
+referencia(l16, farmacia).
+
+% reporte(Reporte, Direccion escrita por el ciudadano, Hora)
+reporte(ra, "Pinos, junto a los pollos",       19).   % -> l6 (sin sensor, circuito caido)
+reporte(rb, "Pinos",                           19).   % -> ambiguo entre l5, l6, l7 (todas de c2)
+reporte(rc, "Cedros, junto al mercado",        19).   % -> l8 (con sensor sin corriente, c2 caido)
+reporte(rd, "Olmos, junto a la primaria",      19).   % -> l13 (sin corriente, c3 con energia)
+reporte(re, "Fresnos, junto a la farmacia",    19).   % -> l16 (c4 sospechoso)
+reporte(rf, "Cedros",                          19).   % -> ambiguo entre c2 y c3
+
+% evento(Luminaria, Evento, Hora): sin reparaciones en esta situación.
 :- dynamic evento/3.

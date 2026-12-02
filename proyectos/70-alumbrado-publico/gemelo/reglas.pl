@@ -2,13 +2,15 @@
 % Las escribimos juntas, una por una: primero en español, luego la prueba, luego la regla.
 
 :- module(reglas, [veredicto/2, misma_falla/2, explicacion/2,
-                   estado_circuito/2, tablero_sin_energia/1, apagada/2]).
+                   estado_circuito/2, tablero_sin_energia/1, apagada/2,
+                   causa_reporte/2, camino/2]).
 
 :- use_module(library(apply)).
 :- use_module(library(lists)).
 
 :- discontiguous veredicto/2, misma_falla/2, explicacion/2,
-                 estado_circuito/2, tablero_sin_energia/1, apagada/2.
+                 estado_circuito/2, tablero_sin_energia/1, apagada/2,
+                 causa_reporte/2, camino/2.
 
 % veredicto(+Reporte, -V)   V = asignado(L) | ambiguo([L,...]) | no_corroborado([L,...]) | sin_candidata
 % misma_falla(+R1, +R2)     verdadero si apuntan a la misma luminaria y no hubo reparación entre los dos
@@ -217,3 +219,52 @@ apagada(Luminaria, Nivel) :-
         ->  Nivel = probable(circuito(Circuito))
         )
     ).
+
+% causa_reporte(+Reporte, -Causa)
+% Traduce el veredicto del reporte a su causa: efecto del tablero, posible efecto
+% del tablero o falla propia; indeterminada si no se puede decidir. Falla para
+% veredictos que no permiten atribuir una causa.
+causa_reporte(Reporte, Causa) :-
+    veredicto(Reporte, V),
+    causa_de_veredicto(V, Causa).
+
+causa_de_veredicto(asignado(Luminaria), Causa) :-
+    luminaria(Luminaria, _, Circuito),
+    circuito(Circuito, Tablero),
+    estado_circuito(Circuito, Estado),
+    causa_segun_estado(Estado, Tablero, Causa, falla_propia(Luminaria)).
+causa_de_veredicto(ambiguo(Luminarias), Causa) :-
+    circuitos_de(Luminarias, Circuitos),
+    (   Circuitos = [Circuito]
+    ->  circuito(Circuito, Tablero),
+        estado_circuito(Circuito, Estado),
+        causa_segun_estado(Estado, Tablero, Causa, indeterminada)
+    ;   Causa = indeterminada
+    ).
+
+% causa_segun_estado(+Estado, +Tablero, -Causa, +PorDefecto)
+% Cadena if-then-else: caido -> efecto; sospechoso -> posible efecto; otro -> el
+% valor por defecto (falla propia si se conoce la luminaria, indeterminada si no).
+causa_segun_estado(Estado, Tablero, Causa, PorDefecto) :-
+    (   Estado = caido
+    ->  Causa = efecto(Tablero)
+    ;   Estado = sospechoso(_)
+    ->  Causa = posible_efecto(Tablero)
+    ;   Causa = PorDefecto
+    ).
+
+% circuitos_de(+Luminarias, -Circuitos)
+% Circuitos distintos a los que pertenecen las luminarias, sin repetir.
+circuitos_de(Luminarias, Circuitos) :-
+    findall(Circuito,
+            ( member(Luminaria, Luminarias),
+              luminaria(Luminaria, _, Circuito)
+            ),
+            SinOrden),
+    sort(SinOrden, Circuitos).
+
+% camino(+Luminaria, -Camino)
+% Camino desde el tablero hasta la luminaria: [Tablero, Circuito, Luminaria].
+camino(Luminaria, [Tablero, Circuito, Luminaria]) :-
+    luminaria(Luminaria, _, Circuito),
+    circuito(Circuito, Tablero).
