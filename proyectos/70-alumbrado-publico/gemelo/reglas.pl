@@ -10,6 +10,8 @@
                    peso_grupo/2, antiguedad_grupo/2, margen_meta/2, vencida/1,
                    orden_atencion/1, desempate/4, decision/2,
                    si_espera/2, que_cambiaria/3, pospuesto/3,
+                   calle_grupo/2, detalle_grupo/2, indicios_grupo/2,
+                   explicacion_decision/1,
                    costo_visita/2, traslado/3, duracion_tarea/2, lugar_tarea/2,
                    tiempo_ruta/3, inicio_cuadrilla/2, capacidad/2,
                    obligatoria/1, requiere_tablero/2, depende/2, tareas_del_dia/1,
@@ -19,6 +21,7 @@
 
 :- use_module(library(apply)).
 :- use_module(library(lists)).
+:- use_module(library(aggregate)).
 
 :- discontiguous veredicto/2, misma_falla/2, explicacion/2,
                  estado_circuito/2, tablero_sin_energia/1, apagada/2,
@@ -634,6 +637,67 @@ pospuesto(Grupo, SiEspera, Cambios) :-
     Grupo \== Atendido,
     si_espera(Grupo, SiEspera),
     que_cambiaria(Atendido, Grupo, Cambios).
+
+% Situación 4, paso E: explicación estructurada de la decisión.
+
+% calle_grupo(+Grupo, -Calle)
+% Calle del grupo: la de su primera luminaria (un grupo es contiguo, así que
+% todas sus luminarias están en la misma calle).
+calle_grupo([Luminaria|_Resto], Calle) :-
+    luminaria(Luminaria, Calle, _Circuito).
+
+% booleano(:Meta, -Valor)
+% true si Meta tiene al menos una solución; false si no tiene ninguna.
+booleano(Meta, Valor) :-
+    aggregate_all(count, Meta, Veces),
+    Alguna is min(Veces, 1),
+    valor_booleano(Alguna, Valor).
+
+valor_booleano(0, false).
+valor_booleano(1, true).
+
+% detalle_grupo(+Grupo, -Detalle)
+% Datos de un grupo apagado para decidir y explicar:
+% grupo(Grupo, Calle, Peso, Antiguedad, Margen, Vencida, TramoOscuro).
+detalle_grupo(Grupo, grupo(Grupo, Calle, Peso, Antiguedad, Margen, Vencida, Tramo)) :-
+    calle_grupo(Grupo, Calle),
+    peso_grupo(Grupo, Peso),
+    antiguedad_grupo(Grupo, Antiguedad),
+    margen_meta(Grupo, Margen),
+    booleano(vencida(Grupo), Vencida),
+    booleano(tramo_oscuro(Grupo), Tramo).
+
+% indicios_grupo(+Grupo, -Indicios)
+% Lo que da peso al grupo: el bono de tramo oscuro, si lo es, y los sitios
+% sensibles de sus luminarias, en el orden del grupo.
+indicios_grupo(Grupo, Indicios) :-
+    findall(indicio(tramo_oscuro, Grupo), tramo_oscuro(Grupo), Tramo),
+    findall(indicio(sitio, Luminaria, Sitio),
+            ( member(Luminaria, Grupo),
+              sitios_luminaria(Luminaria, Sitios),
+              member(Sitio, Sitios)
+            ),
+            DeSitios),
+    append(Tramo, DeSitios, Indicios).
+
+% explicacion_decision(-Explicacion)
+% explicacion(Regla, Meta, comparacion(Ganador, Segundo), Indicios): la regla que
+% separó al atendido del segundo del orden, la meta de atención, el detalle de
+% ambos (Segundo = none si solo hay un grupo) y los indicios de los dos.
+explicacion_decision(explicacion(Regla, Meta, comparacion(Ganador, Segundo), Indicios)) :-
+    decision(atender(GrupoGanador), Regla),
+    orden_atencion([GrupoGanador|Resto]),
+    detalle_grupo(GrupoGanador, Ganador),
+    indicios_grupo(GrupoGanador, IndiciosGanador),
+    segundo_del_orden(Resto, Segundo, IndiciosSegundo),
+    append(IndiciosGanador, IndiciosSegundo, Indicios),
+    meta_atencion(Meta).
+
+% segundo_del_orden(+Resto, -Detalle, -Indicios)
+segundo_del_orden([], none, []).
+segundo_del_orden([Grupo|_Otros], Detalle, Indicios) :-
+    detalle_grupo(Grupo, Detalle),
+    indicios_grupo(Grupo, Indicios).
 
 % Situación 5, paso A: costo de una visita, traslados, tareas, rutas y capacidad.
 

@@ -42,6 +42,29 @@ test(compuesto_con_variable, J = _{tipo:f,args:[null,2]}) :-
 
 :- end_tests(json).
 
+% Helper de diccionarios con campos con nombre (Paso 0 de los endpoints de decisión).
+:- begin_tests(campos_dict).
+
+test(atomos_numeros_y_booleanos,
+     D = _{luminaria:"l95", peso:6, vencida:false, tramo:true}) :-
+    servidor:campos_dict([luminaria-l95, peso-6, vencida-false, tramo-true], D).
+
+test(none_es_null, D = _{segundo:null}) :-
+    servidor:campos_dict([segundo-none], D).
+
+test(listas_y_cadenas, D = _{grupo:["l95","l96"], texto:"día", vacia:[]}) :-
+    servidor:campos_dict([grupo-[l95,l96], texto-"día", vacia-[]], D).
+
+test(dict_anidado, D = _{si_espera:_{tipo:"cumple_meta", horas:38}}) :-
+    servidor:campos_dict([tipo-cumple_meta, horas-38], SiEspera),
+    servidor:campos_dict([si_espera-SiEspera], D).
+
+test(compuesto_no_se_vuelve_cadena,
+     throws(error(domain_error(valor_json, capacidad_extra(1)), _Contexto))) :-
+    servidor:campos_dict([cambio-capacidad_extra(1)], _Dict).
+
+:- end_tests(campos_dict).
+
 :- begin_tests(carga).
 
 % Cargar el módulo con use_module/1 no debe ejecutar main/0 ni detener el proceso.
