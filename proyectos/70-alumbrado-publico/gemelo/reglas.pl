@@ -5,7 +5,11 @@
                    estado_circuito/2, tablero_sin_energia/1, apagada/2,
                    causa_reporte/2, camino/2,
                    cierre/3, cierre_dudoso/3, reincidencia/3, estado_cierre/3,
-                   causa_reincidencia/2, revision/3]).
+                   causa_reincidencia/2, revision/3,
+                   apagada_desde/2, grupo_apagado/1, tramo_oscuro/1,
+                   peso_grupo/2, antiguedad_grupo/2, margen_meta/2, vencida/1,
+                   orden_atencion/1, desempate/4, decision/2,
+                   si_espera/2, que_cambiaria/3, pospuesto/3]).
 
 :- use_module(library(apply)).
 :- use_module(library(lists)).
@@ -14,7 +18,11 @@
                  estado_circuito/2, tablero_sin_energia/1, apagada/2,
                  causa_reporte/2, camino/2,
                  cierre/3, cierre_dudoso/3, reincidencia/3, estado_cierre/3,
-                 causa_reincidencia/2, revision/3.
+                 causa_reincidencia/2, revision/3,
+                 apagada_desde/2, grupo_apagado/1, tramo_oscuro/1,
+                 peso_grupo/2, antiguedad_grupo/2, margen_meta/2, vencida/1,
+                 orden_atencion/1, desempate/4, decision/2,
+                 si_espera/2, que_cambiaria/3, pospuesto/3.
 
 % veredicto(+Reporte, -V)   V = asignado(L) | ambiguo([L,...]) | no_corroborado([L,...]) | sin_candidata
 % misma_falla(+R1, +R2)     verdadero si apuntan a la misma luminaria y no hubo reparación entre los dos
@@ -393,3 +401,226 @@ revision(Luminaria, Hora, Resultado) :-
 
 rango_revision(contradicho, 0).
 rango_revision(sin_verificar, 1).
+
+% Situación 4, paso A: desde cuándo está apagada, grupos y tramos oscuros.
+
+% dentro_corriente(+Valor) / fuera_corriente(+Valor)
+% La lectura está dentro o fuera del rango normal de corriente.
+dentro_corriente(Valor) :-
+    rango(corriente, Minimo, Maximo),
+    Valor >= Minimo,
+    Valor =< Maximo.
+
+fuera_corriente(Valor) :-
+    rango(corriente, Minimo, Maximo),
+    \+ ( Valor >= Minimo, Valor =< Maximo ).
+
+% apagada_desde(+Luminaria, -Hora)
+% Hora de la primera lectura sin corriente de la racha actual: las lecturas fuera
+% de rango posteriores a la última lectura dentro de rango; si nunca tuvo
+% corriente, la primera lectura que exista. Falla si está encendida o no tiene
+% sensor. Una sola respuesta.
+apagada_desde(Luminaria, Hora) :-
+    findall(H-V, lectura(Luminaria, corriente, V, H), Pares),
+    Pares \== [],
+    sort(0, @>=, Pares, [_-ValorUltimo|_]),
+    fuera_corriente(ValorUltimo),
+    findall(H, ( member(H-V, Pares), dentro_corriente(V) ), Dentro),
+    (   Dentro = []
+    ->  findall(H, ( member(H-V, Pares), fuera_corriente(V) ), Fuera)
+    ;   sort(0, @>=, Dentro, [Frontera|_]),
+        findall(H, ( member(H-V, Pares), fuera_corriente(V), H > Frontera ), Fuera)
+    ),
+    sort(Fuera, [Hora|_]).
+
+% apagada_certeza(+Luminaria)
+% La luminaria está apagada con certeza, sin duplicar por el nivel concreto.
+apagada_certeza(Luminaria) :-
+    once(apagada(Luminaria, certeza(_))).
+
+% cierre_componente(+Actual, -Componente)
+% Cierra por punto fijo la componente de apagadas con certeza conectadas por
+% tramo/2 en cualquier sentido. El sort/2 evita ciclos y vecinos repetidos.
+cierre_componente(Actual, Componente) :-
+    findall(Vecino,
+            ( member(A, Actual),
+              ( tramo(A, Vecino) ; tramo(Vecino, A) ),
+              apagada_certeza(Vecino)
+            ),
+            Vecinos),
+    append(Actual, Vecinos, Todos),
+    sort(Todos, Nuevo),
+    (   Nuevo == Actual
+    ->  Componente = Actual
+    ;   cierre_componente(Nuevo, Componente)
+    ).
+
+% grupo_apagado(-Grupo)
+% Grupo maximal de luminarias contiguas apagadas con certeza, como lista
+% ordenada. Cada grupo se emite una sola vez: solo desde su luminaria mínima.
+grupo_apagado(Grupo) :-
+    setof(L, N^apagada(L, certeza(N)), Apagadas),
+    member(Seed, Apagadas),
+    cierre_componente([Seed], Grupo),
+    Grupo = [Menor|_],
+    Seed == Menor.
+
+% tramo_oscuro(-Grupo)
+% Grupo de apagadas contiguas cuya longitud alcanza el mínimo leído de los hechos.
+tramo_oscuro(Grupo) :-
+    grupo_apagado(Grupo),
+    tramo_oscuro_minimo(Minimo),
+    length(Grupo, Largo),
+    Largo >= Minimo.
+
+% peso_grupo(+Grupo, -Peso)
+% Suma el peso de los sitios de las luminarias que están en el grupo y añade el
+% bono de tramo si el grupo es un tramo oscuro.
+peso_grupo(Grupo, Peso) :-
+    findall(N, ( member(L, Grupo), sitio(L, Tipo), peso(Tipo, N) ), Pesos),
+    sum_list(Pesos, Base),
+    (   once(tramo_oscuro(Grupo))
+    ->  bono_tramo(Bono),
+        Peso is Base + Bono
+    ;   Peso = Base
+    ).
+
+% antiguedad_grupo(+Grupo, -Antiguedad)
+% Horas desde la falla más antigua del grupo hasta el ahora actual.
+antiguedad_grupo(Grupo, Antiguedad) :-
+    findall(H, ( member(L, Grupo), apagada_desde(L, H) ), Horas),
+    Horas \== [],
+    sort(Horas, [Menor|_]),
+    ahora(Ahora),
+    Antiguedad is Ahora - Menor.
+
+% margen_meta(+Grupo, -Margen)
+% Horas que faltan para cumplir la meta; negativo si ya pasó.
+margen_meta(Grupo, Margen) :-
+    meta_atencion(Meta),
+    antiguedad_grupo(Grupo, Antiguedad),
+    Margen is Meta - Antiguedad.
+
+% vencida(+Grupo)
+% La antigüedad del grupo supera estrictamente la meta de atención.
+vencida(Grupo) :-
+    meta_atencion(Meta),
+    antiguedad_grupo(Grupo, Antiguedad),
+    Antiguedad > Meta.
+
+% Situación 4, paso C: orden de atención, desempate y decisión.
+
+% clave_atencion(+Grupo, -Clave)
+% Clave para sort/2: vencidas primero, luego mayor peso, luego mayor antigüedad
+% y, por último, el orden estándar del propio grupo.
+clave_atencion(Grupo, Clave) :-
+    peso_grupo(Grupo, Peso),
+    antiguedad_grupo(Grupo, Antiguedad),
+    (   vencida(Grupo)
+    ->  Vencida = 0
+    ;   Vencida = 1
+    ),
+    NegPeso is -Peso,
+    NegAntiguedad is -Antiguedad,
+    Clave = [Vencida, NegPeso, NegAntiguedad, Grupo].
+
+% orden_atencion(-Orden)
+% Todos los grupos apagados ordenados por prioridad de atención.
+orden_atencion(Orden) :-
+    findall(Grupo, grupo_apagado(Grupo), Grupos),
+    findall(Clave-Grupo,
+            ( member(Grupo, Grupos),
+              clave_atencion(Grupo, Clave)
+            ),
+            Claves),
+    sort(Claves, ClavesOrdenadas),
+    findall(Grupo, member(Clave-Grupo, ClavesOrdenadas), Orden).
+
+% desempate(+A, +B, -Ganador, -Regla)
+% Decide entre dos grupos de forma simétrica, según vencimiento, peso, antigüedad
+% y, como último recurso, el orden estándar.
+desempate(A, B, Ganador, Regla) :-
+    (   vencida(A)
+    ->  VencidaA = 0
+    ;   VencidaA = 1
+    ),
+    (   vencida(B)
+    ->  VencidaB = 0
+    ;   VencidaB = 1
+    ),
+    peso_grupo(A, PesoA),
+    peso_grupo(B, PesoB),
+    antiguedad_grupo(A, AntiguedadA),
+    antiguedad_grupo(B, AntiguedadB),
+    (   VencidaA =:= 0, VencidaB =:= 1
+    ->  Ganador = A, Regla = ya_vencida
+    ;   VencidaB =:= 0, VencidaA =:= 1
+    ->  Ganador = B, Regla = ya_vencida
+    ;   PesoA > PesoB
+    ->  Ganador = A, Regla = mayor_peso
+    ;   PesoB > PesoA
+    ->  Ganador = B, Regla = mayor_peso
+    ;   AntiguedadA > AntiguedadB
+    ->  Ganador = A, Regla = mas_antigua
+    ;   AntiguedadB > AntiguedadA
+    ->  Ganador = B, Regla = mas_antigua
+    ;   A @< B
+    ->  Ganador = A, Regla = empate_total
+    ;   Ganador = B, Regla = empate_total
+    ).
+
+% decision(-atender(Grupo), -Regla)
+% Atiende el primero del orden y explica la regla que lo separó del segundo; si
+% solo hay un grupo, la regla es unica.
+decision(atender(Grupo), Regla) :-
+    orden_atencion(Orden),
+    Orden = [Grupo|Resto],
+    (   Resto = [Segundo|_]
+    ->  desempate(Grupo, Segundo, _, Regla)
+    ;   Regla = unica
+    ).
+
+% Situación 4, paso D: espera un día y cambios para atender a los pospuestos.
+
+% si_espera(+Grupo, -Resultado)
+% Qué pasa con la meta si el grupo espera horas_por_dia horas. Una holgura no
+% negativa cumple la meta; si es negativa, el exceso es su valor absoluto.
+si_espera(Grupo, Resultado) :-
+    horas_por_dia(Horas),
+    margen_meta(Grupo, Margen),
+    Holgura is Margen - Horas,
+    (   Holgura >= 0
+    ->  Resultado = cumple_meta(Holgura)
+    ;   Exceso is -Holgura,
+        Resultado = incumple_meta(Exceso)
+    ).
+
+% cambios_segun_regla(+Regla, +Ganador, -Alternativas)
+% Alternativas que harían ganar a un pospuesto, además de la capacidad extra.
+cambios_segun_regla(mayor_peso, Ganador, [peso_mayor_que(Peso)]) :-
+    peso_grupo(Ganador, Peso).
+cambios_segun_regla(mas_antigua, Ganador, [antiguedad_mayor_que(Antiguedad)]) :-
+    antiguedad_grupo(Ganador, Antiguedad).
+cambios_segun_regla(ya_vencida, Ganador, [vencida_y_peso_mayor_que(Peso)]) :-
+    peso_grupo(Ganador, Peso).
+cambios_segun_regla(empate_total, _, []).
+
+% que_cambiaria(+Ganador, +Grupo, -Cambios)
+% Qué tendría que cambiar para atender también a Grupo, que perdió contra
+% Ganador. Falla si el desempate no lo gana Ganador.
+que_cambiaria(Ganador, Grupo, Cambios) :-
+    desempate(Ganador, Grupo, Gan, Regla),
+    Gan == Ganador,
+    cambios_segun_regla(Regla, Ganador, Alternativas),
+    Cambios = [capacidad_extra(1)|Alternativas].
+
+% pospuesto(-Grupo, -SiEspera, -Cambios)
+% Cada grupo del orden de atención distinto del atendido, en ese orden, con su
+% pronóstico de espera y lo que haría falta para atenderlo también.
+pospuesto(Grupo, SiEspera, Cambios) :-
+    decision(atender(Atendido), _),
+    orden_atencion(Orden),
+    member(Grupo, Orden),
+    Grupo \== Atendido,
+    si_espera(Grupo, SiEspera),
+    que_cambiaria(Atendido, Grupo, Cambios).
